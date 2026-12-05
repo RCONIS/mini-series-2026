@@ -18,8 +18,9 @@ and Shiny development; optimization and AI best practices. Classroom exercises
 were replaced with completed live demonstrations. The standalone introduction,
 collaboration, publication, and conclusion chapters were removed, along with
 old exercise/solution downloads. Dates, venue, navigation, and source links were
-updated for this repository. A lengthy external AI application example was removed.
-Original author credits are retained in each adapted chapter section.
+updated for this repository. Original author credits are retained in each adapted
+chapter section. In December 2026, session 4 restored the Zurich MCP walkthrough,
+the autoslider.core example, and the guided AI exercise.
 
 New examples and demo notes under `sessions/`, including their copies in the four
 session ZIPs, are MIT licensed, copyright 2026 Daniel Sabanés Bové. These are

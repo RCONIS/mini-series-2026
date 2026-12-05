@@ -13,10 +13,8 @@ on their own laptop alongside the instructor.
 | --- | --- | --- | --- |
 | 1. R package structure and building it | 19 November 2026 | [Slides](slides/01_packages.qmd) | [Session 1 ZIP](slides/download/session-01.zip) |
 | 2. Workflow, clean code and unit tests | 20 November 2026 | [Slides](slides/02_workflow_tests.qmd) | [Session 2 ZIP](slides/download/session-02.zip) |
-| 3. More on tests and Shiny development | TBD | [Slides](slides/03_tests_shiny.qmd) | [Session 3 ZIP](slides/download/session-03.zip) |
-| 4. Code optimization and AI best practices | TBD | [Slides](slides/04_optimization_ai.qmd) | [Session 4 ZIP](slides/download/session-04.zip) |
-
-Session times and the dates for sessions 3 and 4 are to be confirmed.
+| 3. More on tests and Shiny development | 3 December 2026 | [Slides](slides/03_tests_shiny.qmd) | [Session 3 ZIP](slides/download/session-03.zip) |
+| 4. Code optimization and AI best practices | 4 December 2026 | [Slides](slides/04_optimization_ai.qmd) | [Session 4 ZIP](slides/download/session-04.zip) |
 
 ## Before joining
 

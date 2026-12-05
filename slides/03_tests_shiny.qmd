@@ -1,8 +1,9 @@
 ---
 title: "3. More on tests and Shiny development"
-description: "JnJ (online) — Date TBD"
+description: "JnJ (online) — 2026-12-03"
 image: thumbnails/shiny.jpg
 author: Daniel Sabanés Bové
+date: "2026-12-03"
 ---
 
 # More on tests
@@ -560,16 +561,16 @@ All code is complete; participants can follow the instructor on their laptop.
 
 Run boundary, error, and Shiny module tests; use `source("launch-app.R")` to open the app.
 
-# References
+## References {.smaller .scrollable}
 
 - Adrian Waddell, Pawel Rucki, Daniel Sabanes Bove (2022).
   Lessons for designing scalable and maintainable Shiny apps Tutorial at useR 2022.
-  \[[Youtube recording](https://www.youtube.com/watch?v=7o9qjsw4aDU)\]
-- Hadley Wickham (2020). Mastering Shiny. [https://mastering-shiny.org/](https://mastering-shiny.org/)
+  [YouTube recording](https://www.youtube.com/watch?v=7o9qjsw4aDU)
+- Hadley Wickham (2020). Mastering Shiny. [Online book](https://mastering-shiny.org/)
 - Colin Fay, Sébastien Rochette, Vincent Guyader and Cervan Girard (2022).
-  Engineering Production-Grade Shiny Apps. [https://engineering-shiny.org/](https://engineering-shiny.org/)
+  Engineering Production-Grade Shiny Apps. [Online book](https://engineering-shiny.org/)
 - Colin Gillespie (2019). R and Security Talk at useR 2019.
-  \[[Youtube recording](https://www.youtube.com/watch?v=5odJxZj9LE4)\]
+  [YouTube recording](https://www.youtube.com/watch?v=5odJxZj9LE4)
   
 # License information
 

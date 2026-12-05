@@ -1,8 +1,10 @@
 ---
 title: "4. Code optimization and AI best practices"
-description: "JnJ (online) — Date TBD"
+description: "JnJ (online) — 2026-12-04"
 image: thumbnails/speed.jpg
 author: Daniel Sabanés Bové
+date: "2026-12-04"
+bibliography: references.bib
 ---
 
 ## Acknowledgments
@@ -190,7 +192,7 @@ But it is not too difficult with [`Rcpp`](https://dirk.eddelbuettel.com/code/rcp
 
 Note: Adding C++ code to your package will in many cases increase the maintenance effort significantly.
 
-## References
+## References {.smaller .scrollable}
 
 ::: {#refs}
 :::
@@ -379,12 +381,292 @@ The next slide applies this pattern to an R session and package documentation.
 ![From https://posit-dev.github.io/mcptools/](resources/r_as_a_server.png)
 
 
+## Let AI use your R package through MCP
+
+Useful packages:
+
+- [mcptools](https://posit-dev.github.io/mcptools/) lets an MCP client interact with R
+- [btw](https://posit-dev.github.io/btw/) supplies standard tools for documentation and session context.
+- [mcpr](https://github.com/devOpifex/mcpr/) provides an alternative MCP server framework, with roxygen2 tag based tool registration.
+
+
+## Defining the tools for the MCP server
+
+First, you define the tools in a script file, together with the MCP server start up call.
+This file can go inside your package in the `inst` folder.
+
+Example `tools.R` file:
+
+```r
+library(zurich2026)
+
+my_tools <- list(
+    tool_hello = ellmer::tool(
+        fun = hello, # function from the zurich2026 package
+        description = "Say hello to the user.",
+        arguments = list(
+            my_name = ellmer::type_string("The name of the person to greet.")
+        )
+    )
+)
+
+mcptools::mcp_server(tools = my_tools)
+```
+
+## Registering the MCP server in your Agent
+
+For example in Codex you then define the MCP server, e.g. in the `~/.codex/config.toml` file:
+
+```toml
+[mcp_servers.my_r_mcp_server]
+enabled = true
+command = "Rscript"
+args = ["-e", 'source(system.file("tools.R", package = "zurich2026"))']
+```
+
+So this is telling Codex how to start up R and in there just source the `tools.R` file from the `zurich2026` package.
+
+## Using the MCP server in Codex
+
+![Screenshot from the Codex session showing the MCP server in action](resources/mcp-codex.png){height="480"}
+
+## Real example: an MCP server in an R package
+
+This [autoslider.core MCP server](https://github.com/pharmaverse/autoslider.core/blob/main/inst/mcp/autoslider_mcp_server.R) defines R functions, registers them as MCP tools, then starts the server. Scroll through the source below.
+
+```r
+#!/usr/bin/env Rscript
+# Autoslider MCP Server
+#
+# Exposes the autoslider.core pipeline as MCP tools so any MCP-compatible
+# client (Claude Desktop, Claude Code, Cursor, Open WebUI, etc.) can
+# orchestrate slide generation conversationally.
+#
+# Usage:
+#   Rscript inst/mcp/autoslider_mcp_server.R
+#
+# Register in your MCP client — see inst/mcp/claude_desktop_config_snippet.json
+#
+# Requirements:
+#   install.packages("mcptools")        # on CRAN
+#   # ellmer and autoslider.core already in your renv/library
+
+suppressPackageStartupMessages({
+  library(mcptools)
+  library(ellmer)
+  library(autoslider.core)
+  library(filters)
+  library(dplyr)
+})
+
+# ---- session state ----------------------------------------------------------
+# Holds spec and outputs across tool calls within one Claude session.
+.state <- new.env(parent = emptyenv())
+.state$spec    <- NULL
+.state$outputs <- NULL
+
+# ---- helpers ----------------------------------------------------------------
+stop_if <- function(cond, msg) if (cond) stop(msg, call. = FALSE)
+require_spec    <- function() stop_if(is.null(.state$spec),    "No spec loaded. Call load_spec first.")
+require_outputs <- function() stop_if(is.null(.state$outputs), "No outputs generated. Call run_pipeline first.")
+
+# ---- tool functions ---------------------------------------------------------
+
+fn_list_programs <- function() {
+  spec_file <- system.file("spec.yml", package = "autoslider.core")
+  spec      <- read_spec(spec_file)
+  programs  <- sort(unique(vapply(spec, `[[`, character(1), "program")))
+  paste(programs, collapse = "\n")
+}
+
+fn_load_spec <- function(spec_path, filters_path, program_filter, suffix_filter) {
+  if (spec_path == "default") {
+    spec_path <- system.file("spec.yml", package = "autoslider.core")
+  }
+  if (filters_path == "default") {
+    filters_path <- system.file("filters.yml", package = "autoslider.core")
+  }
+
+  filters::load_filters(yaml_file = filters_path, overwrite = TRUE)
+  spec <- read_spec(spec_path)
+
+  if (nzchar(program_filter)) {
+    progs <- trimws(strsplit(program_filter, ",")[[1]])
+    spec  <- filter_spec(spec, program %in% progs, verbose = FALSE)
+  }
+
+  if (nzchar(suffix_filter)) {
+    suffs <- trimws(strsplit(suffix_filter, ",")[[1]])
+    spec  <- filter_spec(spec, suffix %in% suffs, verbose = FALSE)
+  }
+
+  .state$spec    <- spec
+  .state$outputs <- NULL
+
+  sprintf(
+    "Spec loaded: %d output(s).\n%s",
+    length(spec),
+    paste(names(spec), collapse = "\n")
+  )
+}
+
+      "Must call load_spec first.",
+      "Pass dataset_paths as comma-separated name=path pairs, e.g.",
+      '"adsl=/data/adsl.rds,adae=/data/adae.rds".',
+      'Use "example" to use the built-in example CDISC datasets.'
+    ),
+    arguments = list(
+      dataset_paths = type_string(
+        'Comma-separated name=path.rds pairs, or "example" for built-in data.'
+      )
+    )
+  ),
+
+  tool(
+    fun = fn_add_ai_notes,
+    name = "add_ai_notes",
+    description = paste(
+      "Generate AI speaker notes for each slide output using any supported LLM.",
+      "Reads prompts from prompt.yml and calls the chosen provider.",
+      "Must call run_pipeline first.",
+      "Supported providers: anthropic, ollama, openai, deepseek."
+    ),
+    arguments = list(
+      provider = type_string(
+        'LLM provider: "anthropic", "ollama", "openai", or "deepseek".'
+      ),
+      model = type_string(
+        'Model name for the provider, e.g. "claude-haiku-4-5", "llama3.2", "gpt-4o-mini", "deepseek-chat".'
+      ),
+      api_key = type_string(
+        paste(
+          'API key. Leave empty ("") to read from the provider\'s env var',
+          "(ANTHROPIC_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY). Not required for ollama."
+        )
+      ),
+      prompt_path = type_string(
+        'Path to prompt.yml. Use "default" for the built-in package prompts.'
+      ),
+      base_url = type_string(
+        paste(
+          'Optional custom base URL. Useful for local Ollama ("http://localhost:11434")',
+          'or self-hosted endpoints. Leave empty ("") for provider defaults.'
+        )
+      )
+    )
+  ),
+
+  tool(
+    fun = fn_add_ai_story,
+    name = "add_ai_story",
+    description = paste(
+      "Post-process a generated deck: read the .pptx, ask an LLM to tell the story",
+      "of the tables, and insert REAL content slides (title + bullets) -- a summary",
+      "section at the front and a conclusions section at the end. Unlike add_ai_notes",
+      "(which hides text in speaker notes), these slides show in presentation mode.",
+      "Must call run_pipeline and generate_slides first.",
+      "Supported providers: anthropic, ollama, openai, deepseek."
+    ),
+    arguments = list(
+      provider = type_string(
+        'LLM provider: "anthropic", "ollama", "openai", or "deepseek".'
+      ),
+      model = type_string(
+        'Model name for the provider, e.g. "claude-haiku-4-5", "llama3.2", "gpt-4o-mini", "deepseek-chat".'
+      ),
+      api_key = type_string(
+        paste(
+          'API key. Leave empty ("") to read from the provider\'s env var',
+          "(ANTHROPIC_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY). Not required for ollama."
+        )
+      ),
+      base_url = type_string(
+        paste(
+          'Optional custom base URL. Useful for local Ollama ("http://localhost:11434")',
+          'or self-hosted endpoints. Leave empty ("") for provider defaults.'
+        )
+      ),
+      infile = type_string(
+        "Path to the generated .pptx to read (the deck produced by generate_slides)."
+      ),
+      outfile = type_string(
+        'Path to write the augmented deck to. Leave empty ("") to overwrite infile in place.'
+      ),
+      max_slides = type_string(
+        "Maximum slides per section (summary and conclusions). Empty string defaults to 4."
+      )
+    )
+  ),
+
+  tool(
+    fun = fn_generate_slides,
+    name = "generate_slides",
+    description = paste(
+      "Assemble the generated outputs into a PowerPoint (.pptx) file.",
+      "Must call run_pipeline first.",
+      "Returns the absolute path to the written file."
+    ),
+    arguments = list(
+      outfile = type_string(
+        'Output file path for the .pptx, e.g. "/tmp/study_slides.pptx".'
+      ),
+      template = type_string(
+        'Path to a .pptx template file. Use "default" for the built-in basic.pptx theme.'
+      )
+    )
+  ),
+
+  tool(
+    fun = fn_reset,
+    name = "reset",
+    description = "Clear the session state (loaded spec and generated outputs). Useful to start a fresh run.",
+    arguments = list()
+  )
+
+)
+
+# ---- start server -----------------------------------------------------------
+
+mcp_server(tools = tools)
+```
+
+
+::: notes
+Use this as a concrete example of an MCP server implemented in an R package. Notice the session state, the tool functions, their descriptions and arguments, and the call to mcp_server() at the end.
+The slide shows the source used in the Zurich workshop. Follow the link above for the current source.
+:::
+
+## R as an MCP client
+
+Vice versa, it is also possible to use R as an MCP client to interact with other MCP servers, e.g. from GitHub, Confluence or Google Drive, using `mcptools`:
+
+![From https://posit-dev.github.io/mcptools/](resources/r_as_a_client.png){fig-align="center"}
+
+This needs a corresponding configuration of the MCP servers in `~/.config/mcptools/config.json`. Different MCP servers need dedicated configuration entries there.
+
 ## Use tool connections deliberately
 
 - Give an assistant only the tools and data needed for the task.
 - Review proposed actions before allowing writes or external side effects.
 - Keep credentials out of source code and prompts.
 - Verify tool outputs with reproducible local checks.
+
+## Exercise: one small package change
+
+1. Describe one small improvement and its acceptance criteria
+2. Draft an `AGENTS.md` with conventions and check commands
+3. Ask an assistant to plan the change using the [R package skill](https://github.com/posit-dev/skills/blob/main/r-lib/r-package-development/SKILL.md)
+4. Implement it with documentation and tests; inspect the diff
+5. Request a [critical review](https://github.com/posit-dev/skills/tree/main/posit-dev/critical-code-reviewer), run checks, and discuss one finding
+
+**Discuss:** What helped? What did you need to correct? What evidence made you trust the result?
+
+::: notes
+Suggested timing for the hour: 30 minutes for the slides/demo, 20 minutes guided practice, 10 minutes discussion.
+Possible task: document and test an existing argument, or add an input assertion with a useful error message.
+No paid tool is required: participants without access can pair up or write and review the plan and instructions without running an agent.
+Optional demonstration: connect the example package session through mcptools and ask the assistant to execute a documented example.
+:::
 
 ## Credits and license {.smaller}
 

@@ -2,8 +2,8 @@
 
 Four sessions on R package structure and building; workflow, clean code and unit
 tests; further testing and Shiny development; optimization and AI best practices.
-Sessions 1 and 2 take place on 19 and 20 November 2026 (for JnJ, online). 
-Sessions 3 and 4: TBD.
+Sessions 1 and 2 took place on 19 and 20 November 2026. Sessions 3 and 4 took
+place on 3 and 4 December 2026. All four sessions were held online for JnJ.
 
 - [Website](https://rconis.github.io/mini-series-2026/)
 - `slides/`: four session decks, retaining original author credits.
